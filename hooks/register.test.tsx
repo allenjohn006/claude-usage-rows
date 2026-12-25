@@ -1100,3 +1100,18 @@ test('the totals row adds up requests, subagents included', async ($, on) => {
   expect((await band($, 'desktop')).rows[2]).toContain('Σ session in ')
   expect((await band($, 'desktop')).rows[2]).toContain('today ')
 })
+
+test('layout hud: the panel draws the status line rows, with the limits kept from before', { options: { layout: 'hud' } }, async ($, on) => {
+  const eng = engine(on)
+  const resetsAt = '2099-01-01T00:00:00Z'
+  const store = new Map<string, unknown>([['limits', [{ kind: 'five_hour', percentUsed: 4, resetsAt }]]])
+  on('store.get', ($$, e) => ({ value: store.get(e.key) }) as never)
+  on('store.set', ($$, e) => (store.set(e.key, e.value), { value: { isSet: true, version: 1 } }) as never)
+  on('store.keys', () => ({ value: [...store.keys()] }) as never)
+  await startSession($, eng)
+  await eng.clock.settle()
+  const drawn = (await band($, 'vscode')).rows
+  expect(drawn[0]).toContain('[')
+  expect(drawn[1]).toContain('Usage 5h ')
+  expect(drawn[1]).toContain('4% (resets in ')
+})

@@ -29,7 +29,6 @@ import {
   report,
   resumeFrom,
   resumeNote,
-  rows,
   safeText,
   settingsEffortOf,
   statusText,
@@ -38,6 +37,7 @@ import {
   windowsOf,
   withUsage,
 } from './format'
+import { current as unexpired, draw } from './hud'
 import { record } from './totals'
 import type { StepUsage } from './totals'
 import type { CopyTarget, Notes, Registered, Run, Settings, Sources, UsageNow, Windows } from './format'
@@ -158,7 +158,7 @@ async function keep($: EngineInterface, s: Snapshot) {
 
 /** The rows as they would be drawn: a new time that changes none of them needs no write. */
 function drawnKey(s: Snapshot): string {
-  return JSON.stringify(rows(s, settings, windows))
+  return JSON.stringify(draw(s, settings, windows))
 }
 
 function sameValues(a: Snapshot, b: Snapshot): boolean {
@@ -693,6 +693,14 @@ async function start($: EngineInterface, cwd: string) {
       cwd: s.cwd ?? cwd,
     }
   })
+  const keptLimits = (await attempt(() => $.store.get('limits'), undefined)) as Snapshot['limits'] | undefined
+  if (keptLimits !== undefined) {
+    // Fills in only the windows not reported yet: a fresh reading always wins.
+    await change($, (s, now) => {
+      const missing = unexpired(keptLimits, now).filter(k => !s.limits.some(l => l.kind === k.kind))
+      return missing.length === 0 ? s : { ...s, limits: [...s.limits, ...missing] }
+    })
+  }
   await showTotals($, null, true)
   // From here the reads write: a reload's snapshot has given the module its reply's effort and model.
   isStarted = true
@@ -794,6 +802,7 @@ export const register: Register = (on, options) => {
 
   on('session.measure', async ($, e, next) => {
     const measured = await next(e)
+    if (e.rateLimits.length > 0) await attempt(() => $.store.set('limits', toLimits(e.rateLimits)), undefined)
     await change($, s => ({
       ...s,
       tokens: e.context.tokens ?? null,
@@ -933,7 +942,7 @@ export const register: Register = (on, options) => {
   // A terminal: the two rows under the prompt, after the statusLine command's own rows.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (!settings.drawnOn.terminal) return next(e)
-    const mine = rows(await read($, snapshot), settings, windows)
+    const mine = draw(await read($, snapshot), settings, windows)
       .map(ansi)
       .filter(row => row !== '')
     const text = statusText(e.props.text, mine, e.props.maxRows)
@@ -944,7 +953,7 @@ export const register: Register = (on, options) => {
   // Remote Control id copies it: VS Code lets no one select the band, nor the desktop app while it redraws.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface === 'terminal' || !isDrawnOn(settings, e.surface) || e.props.hasSurvey) return next(e)
-    const drawn = rows(await read($, snapshot), settings, windows).filter(row => row.length > 0)
+    const drawn = draw(await read($, snapshot), settings, windows).filter(row => row.length > 0)
     if (drawn.length === 0) return next(e)
     const { Box, Text, Button } = $.ui.resolve(e)
     const runText = (run: Run, key: string) => (

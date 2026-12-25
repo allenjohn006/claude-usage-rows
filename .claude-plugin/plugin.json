@@ -1,7 +1,7 @@
 {
   "name": "usage-rows",
   "displayName": "Usage rows",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model, context, cost, plan limits, git and token totals above the Claude Code prompt. Fork of harry18456/cc-statusline-mod.",
   "author": {
     "name": "allenjohn006",
@@ -147,6 +147,16 @@
       "title": "Show token totals",
       "description": "Third row: this session's tokens, and today's tokens and cost across sessions.",
       "default": true
+    },
+    "layout": {
+      "type": "string",
+      "title": "Layout",
+      "description": "hud: model and folder, labelled context and plan bars, session tokens. classic: the dense upstream rows with cost and time.",
+      "options": [
+        "hud",
+        "classic"
+      ],
+      "default": "classic"
     }
   }
 }

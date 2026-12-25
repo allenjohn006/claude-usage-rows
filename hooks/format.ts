@@ -43,6 +43,7 @@ export const SURFACES = ['terminal', 'desktop', 'vscode'] as const
 export type DrawSurface = (typeof SURFACES)[number]
 
 export type Settings = {
+  layout: 'classic' | 'hud'
   contextWindow: ContextWindow
   shown: Readonly<Record<Section, boolean>>
   /** Where the rows are drawn. */
@@ -93,6 +94,7 @@ export function readSettings(options: Readonly<Record<string, unknown>>): Settin
   const drawnOn = {} as Record<DrawSurface, boolean>
   for (const surface of SURFACES) drawnOn[surface] = flag(options[`show_in_${surface}`], true)
   return {
+    layout: pick(options.layout, ['classic', 'hud'] as const, 'classic'),
     contextWindow: pick(options.context_window, CONTEXT_WINDOWS, '400k'),
     shown,
     drawnOn,

@@ -17,7 +17,7 @@ Then reload the IDE window.
 
 ## Settings
 
-Set with `/config usage-rows.<name>=<value>` in a terminal. `show_totals` hides the third row; `context_window=model` measures context against the model's whole window; `show_in_terminal=false` leaves the terminal to another status line. Each section has its own `show_<section>` switch.
+Set with `/config usage-rows.<name>=<value>` in a terminal. `layout=hud` matches the claude-hud status line; `layout=classic` (the default) is the dense upstream rows with cost, time and today's totals. `show_totals` hides the third row; `context_window=model` measures context against the model's whole window; `show_in_terminal=false` leaves the terminal to another status line. Each section has its own `show_<section>` switch.
 
 ## Architecture
 
