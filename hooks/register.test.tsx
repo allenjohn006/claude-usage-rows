@@ -1108,7 +1108,8 @@ test('layout hud: the panel draws the status line rows, with the limits kept fro
   on('store.get', ($$, e) => ({ value: store.get(e.key) }) as never)
   on('store.set', ($$, e) => (store.set(e.key, e.value), { value: { isSet: true, version: 1 } }) as never)
   on('store.keys', () => ({ value: [...store.keys()] }) as never)
-  await startSession($, eng)
+  // Only the start, no reading yet: as just after a window reload.
+  await $.session.start({ cwd: eng.world.cwd, surface: 'vscode', isInteractive: true } as never)
   await eng.clock.settle()
   const drawn = (await band($, 'vscode')).rows
   expect(drawn[0]).toContain('[')
