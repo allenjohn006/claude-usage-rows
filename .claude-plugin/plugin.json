@@ -1,0 +1,152 @@
+{
+  "name": "usage-rows",
+  "displayName": "Usage rows",
+  "version": "0.1.0",
+  "description": "Model, context, cost, plan limits, git and token totals above the Claude Code prompt. Fork of harry18456/cc-statusline-mod.",
+  "author": {
+    "name": "allenjohn006",
+    "url": "https://github.com/allenjohn006"
+  },
+  "homepage": "https://github.com/allenjohn006/claude-usage-rows",
+  "repository": "https://github.com/allenjohn006/claude-usage-rows",
+  "license": "MIT",
+  "keywords": [
+    "statusline",
+    "status-line",
+    "context",
+    "usage",
+    "rate-limit",
+    "cost",
+    "git",
+    "mod",
+    "claude-code"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "show_in_terminal": {
+      "type": "boolean",
+      "title": "Draw in the terminal",
+      "description": "The two rows under the prompt, after your statusLine command's rows. Off: the terminal shows your command's output alone.",
+      "default": true
+    },
+    "show_in_desktop": {
+      "type": "boolean",
+      "title": "Draw in the desktop app",
+      "description": "The two rows above the prompt in the Code tab.",
+      "default": true
+    },
+    "show_in_vscode": {
+      "type": "boolean",
+      "title": "Draw in VS Code",
+      "description": "The two rows above the prompt in the Claude Code panel.",
+      "default": true
+    },
+    "update_every_second": {
+      "type": "boolean",
+      "title": "Count the time every second",
+      "description": "Off: the time moves with each message, as the statusLine command's does, and the rows stay still between messages, so the desktop app lets you select them. On: about 1 % of one CPU core more per session.",
+      "default": false
+    },
+    "context_window": {
+      "type": "string",
+      "title": "Context % measured against",
+      "description": "Used while Claude Code's auto-compact window is auto, the size of which a mod cannot read (400k for a 1M-token model on the account this was tested with). A CLAUDE_CODE_AUTO_COMPACT_WINDOW variable or an autoCompactWindow setting that names a size wins. Capped at the model's window. model: the model's whole window.",
+      "options": [
+        "400k",
+        "200k",
+        "model"
+      ],
+      "default": "400k"
+    },
+    "show_model": {
+      "type": "boolean",
+      "title": "Show the model",
+      "description": "◆ and the model's name.",
+      "default": true
+    },
+    "show_effort": {
+      "type": "boolean",
+      "title": "Show the effort",
+      "description": "⚙ and the reasoning effort, then T while thinking is on. Off by default: the mod cannot follow it well. alt+P's max shows only after the next message, and T follows the thinking setting.",
+      "default": false
+    },
+    "show_bar": {
+      "type": "boolean",
+      "title": "Show the context bar",
+      "description": "The 10-cell bar and the percent of the context window in use (⚠ from 90%).",
+      "default": true
+    },
+    "show_size": {
+      "type": "boolean",
+      "title": "Show the window size",
+      "description": "1M or 200k after the percent; 1M turns red past 200k tokens.",
+      "default": true
+    },
+    "show_cost": {
+      "type": "boolean",
+      "title": "Show the cost",
+      "description": "The session's estimated cost in US dollars.",
+      "default": true
+    },
+    "show_cache": {
+      "type": "boolean",
+      "title": "Show the cache hit rate",
+      "description": "⚡ and the prompt cache hit rate of the latest request.",
+      "default": true
+    },
+    "show_duration": {
+      "type": "boolean",
+      "title": "Show the session time",
+      "description": "How long the session has run, in minutes and seconds.",
+      "default": true
+    },
+    "show_rate": {
+      "type": "boolean",
+      "title": "Show the rate limits",
+      "description": "5-hour and 7-day use, the 7-day pace (▲ ahead of an even pace, ▼ behind) and the time to each reset.",
+      "default": true
+    },
+    "show_branch": {
+      "type": "boolean",
+      "title": "Show the git branch",
+      "description": "⎇, the branch, and * when tracked files have changes.",
+      "default": true
+    },
+    "show_lines": {
+      "type": "boolean",
+      "title": "Show the lines changed",
+      "description": "Lines the session's file edits added and removed (+12/-3).",
+      "default": true
+    },
+    "show_dir": {
+      "type": "boolean",
+      "title": "Show the folder",
+      "description": "The project folder, then the path below it where the session runs.",
+      "default": true
+    },
+    "show_agent": {
+      "type": "boolean",
+      "title": "Show the agent or worktree",
+      "description": "⚙ and the --agent name, or worktree:<name> in a worktree Claude Code made.",
+      "default": true
+    },
+    "show_session": {
+      "type": "boolean",
+      "title": "Show the session name",
+      "description": "⇄ and the session's name in Claude Code's session list.",
+      "default": true
+    },
+    "show_bridge": {
+      "type": "boolean",
+      "title": "Show the Remote Control id",
+      "description": "bridge:<id> after the session name while Remote Control is connected.",
+      "default": true
+    },
+    "show_totals": {
+      "type": "boolean",
+      "title": "Show token totals",
+      "description": "Third row: this session's tokens, and today's tokens and cost across sessions.",
+      "default": true
+    }
+  }
+}

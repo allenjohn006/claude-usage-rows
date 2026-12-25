@@ -1,0 +1,9 @@
+# Agent notes
+
+- Stack: Claude Code mod (TypeScript/TSX, no Node or DOM). Everything outside the module goes through `$`.
+- Layout: `hooks/register.tsx` (events, UI), `hooks/format.ts` (rows), `hooks/totals.ts` (totals), `types/index.d.ts` (state contract).
+- Check before finishing: `claude plugin validate .` and `claude plugin test .`.
+- A hooks module imports only its own files and `claude-code`; tests import `claude-code/testing`.
+- Keep changes to the upstream files small so fixes from harry18456/cc-statusline-mod can be merged.
+- No network or model calls.
+- Status: see `docs/STATUS.md`.

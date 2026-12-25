@@ -1,0 +1,13 @@
+{
+  "name": "claude-usage-rows",
+  "owner": {
+    "name": "allenjohn006"
+  },
+  "plugins": [
+    {
+      "name": "usage-rows",
+      "source": "./",
+      "description": "Model, context, cost, plan limits, git and token totals above the Claude Code prompt. Fork of harry18456/cc-statusline-mod."
+    }
+  ]
+}
