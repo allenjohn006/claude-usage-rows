@@ -1,6 +1,6 @@
 # 0005: Animated pixel meters above the terminal prompt
 
-Status: accepted (2026-12-31). Supersedes 0004.
+Status: size and layout superseded by 0006 (2026-12-31). Supersedes 0004.
 
 **Problem:** the Braille meters of 0004 did not look like the panel: dots too small, unused blocks drawn as dashes, no movement, under the prompt.
 

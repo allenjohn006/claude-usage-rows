@@ -38,7 +38,7 @@ import {
   withUsage,
 } from './format'
 import { current as unexpired, draw, hudParts } from './hud'
-import { colorOf, inlineColumns, meterSvg } from './meter'
+import { colorOf, fitMeters, meterSvg } from './meter'
 import type { Meter } from './meter'
 import { record } from './totals'
 import type { StepUsage } from './totals'
@@ -1005,8 +1005,8 @@ export const register: Register = (on, options) => {
         if (e.surface === 'terminal') {
           const { Client } = $.ui.resolve(e)
           const columns = e.props.bodyColumns
-          const stacked = inlineColumns(meters, METER_GAP) > columns
-          return <Client key="meters" module="./terminal-meters.tsx" width={columns} props={{ meters, stacked }} />
+          const fitted = fitMeters(meters, columns, METER_GAP)
+          return <Client key="meters" module="./terminal-meters.tsx" width={columns} props={{ meters: fitted }} />
         }
         const { Svg } = $.ui.resolve(e)
         const meter = (m: Meter | string, i: number) => {

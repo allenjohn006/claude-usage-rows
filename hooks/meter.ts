@@ -88,54 +88,48 @@ export function dimmed(hex: string, share: number): string {
   return `#${scaled.map(v => v.toString(16).padStart(2, '0')).join('')}`
 }
 
-// The same timing as the SVG's CSS.
+// The same timing as the SVG's CSS; a block is as wide as three of its columns.
 const WAVE_MS = 3_000
-const WAVE_STEP_MS = 40
+const WAVE_STEP_MS = 120
 const DIP_MS = 480
 const BLINK_MS = 1_000
 
 /**
- * The color of one pixel `ms` into the animation, or at rest when `ms` is null. `column` counts across
- * the whole meter and `row` from the bottom.
+ * A terminal meter's color block by block, `ms` into the animation, or at rest when `ms` is null. A block
+ * partly used is darker than a full one; a dip travels along the used blocks and the newest one blinks.
  */
-export function pixelColor(m: Meter, column: number, row: number, ms: number | null): string {
+export function blockColors(m: Meter, ms: number | null): string[] {
   const color = colorOf(m)
-  const lit = litPixels(m)
-  const index = column * SIDE + row
-  if (index >= lit) return dimmed(color, 0.28)
-  if (ms === null) return color
-  if (index === lit - 1 && lit < m.blocks * SIDE * SIDE) return ms % BLINK_MS < BLINK_MS / 2 ? color : dimmed(color, 0.35)
-  const phase = (((ms - column * WAVE_STEP_MS) % WAVE_MS) + WAVE_MS) % WAVE_MS
-  if (phase >= DIP_MS) return color
-  return dimmed(color, 1 - 0.55 * (1 - Math.abs(phase - DIP_MS / 2) / (DIP_MS / 2)))
-}
-
-/** The meter's pixel rows for a terminal, top first: runs of square characters, one color each. */
-export function pixelRows(m: Meter, ms: number | null): { text: string; color: string }[][] {
-  return Array.from({ length: SIDE }, (_, line) => {
-    const runs: { text: string; color: string }[] = []
-    for (let column = 0; column < m.blocks * SIDE; column++) {
-      const color = pixelColor(m, column, SIDE - 1 - line, ms)
-      // A space between blocks goes to the run before it.
-      const gap = column > 0 && column % SIDE === 0 ? ' ' : ''
-      const last = runs[runs.length - 1]
-      if (last !== undefined && last.color === color) last.text += `${gap}\u25a0`
-      else {
-        if (last !== undefined) last.text += gap
-        runs.push({ text: '\u25a0', color })
-      }
-    }
-    return runs
+  const level = (Math.max(0, Math.min(100, m.percent)) * m.blocks) / 100
+  const used = Math.ceil(level)
+  return Array.from({ length: m.blocks }, (_, i) => {
+    if (i >= used) return dimmed(color, 0.28)
+    const share = Math.min(1, level - i)
+    const still = share === 1 ? color : dimmed(color, 0.5 + 0.5 * share)
+    if (ms === null) return still
+    if (i === used - 1 && m.percent < 100) return ms % BLINK_MS < BLINK_MS / 2 ? still : dimmed(color, 0.35)
+    const phase = (((ms - i * WAVE_STEP_MS) % WAVE_MS) + WAVE_MS) % WAVE_MS
+    if (phase >= DIP_MS) return still
+    return dimmed(still, 1 - 0.55 * (1 - Math.abs(phase - DIP_MS / 2) / (DIP_MS / 2)))
   })
 }
 
-/** The columns the meters take side by side with their figures beside the pixels, `gap` between them. */
-export function inlineColumns(meters: readonly (Meter | string)[], gap: number): number {
-  const widths = meters.map(m => {
-    if (typeof m === 'string') return m.length
-    const pixels = m.blocks * (SIDE + 1) - 1
-    const detail = m.detail === '' ? 0 : m.detail.length + 2
-    return m.label.length + 1 + pixels + 1 + `${m.percent}%`.length + detail
-  })
-  return widths.reduce((sum, width) => sum + width, gap * Math.max(0, meters.length - 1))
+/** The columns a terminal meter's line takes: label, blocks, percent and figures. */
+function columnsOf(m: Meter | string): number {
+  if (typeof m === 'string') return m.length
+  const detail = m.detail === '' ? 0 : m.detail.length + 2
+  return m.label.length + 1 + m.blocks + 1 + `${m.percent}%`.length + detail
+}
+
+/**
+ * The meters with as much of their figures as lets them stand side by side in `columns`, `gap` between
+ * them: all of them, then the bare time and token count, then none.
+ */
+export function fitMeters(meters: readonly (Meter | string)[], columns: number, gap: number): (Meter | string)[] {
+  const figures = (change: (detail: string) => string) =>
+    meters.map(m => (typeof m === 'string' ? m : { ...m, detail: change(m.detail) }))
+  const fits = (list: (Meter | string)[]) =>
+    list.reduce((sum, m) => sum + columnsOf(m), gap * Math.max(0, list.length - 1)) <= columns
+  const short = figures(detail => detail.replace(/^resets in /, '').replace(/ \/ .*$/, ''))
+  return [figures(detail => detail), short].find(fits) ?? figures(() => '')
 }

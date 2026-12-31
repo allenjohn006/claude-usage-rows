@@ -1,15 +1,17 @@
-// The hud layout's meters in a terminal. A surface module, so it keeps its own frame clock and animates
-// without the hooks module redrawing. It draws the pixels of the panel's SVG as square characters.
+// The hud layout's meters in a terminal, one line tall. A surface module, so it keeps its own frame clock
+// and animates without the hooks module redrawing.
 import type { ClientModule } from 'claude-code'
 
-import { colorOf, pixelRows } from './meter'
+import { blockColors, colorOf } from './meter'
 import type { Meter } from './meter'
 
 const FRAME_MS = 100
+/** A square ruled into 3 by 3: one character shows a whole block of the panel's pixels. */
+const BLOCK = '▦'
 
-type Props = { meters: (Meter | string)[]; stacked: boolean }
+type Props = { meters: (Meter | string)[] }
 
-const Meters: ClientModule<Props, number> = ({ meters, stacked }, surface) => {
+const Meters: ClientModule<Props, number> = ({ meters }, surface) => {
   const { Box, Text } = surface.elements
   if (surface.state === undefined) {
     let ms = 0
@@ -25,36 +27,13 @@ const Meters: ClientModule<Props, number> = ({ meters, stacked }, surface) => {
 
   const meter = (m: Meter | string, i: number) => {
     if (typeof m === 'string') return <Text key={`meter${i}`} dimColor>{m}</Text>
-    const color = colorOf(m)
-    const percent = <Text color={color} bold>{`${m.percent}%`}</Text>
-    const detail = m.detail === '' ? '' : `  ${m.detail}`
-    const grid = pixelRows(m, now).map(runs => runs.map((run, k) => <Text key={`run${k}`} color={run.color}>{run.text}</Text>))
-    // Stacked: the figures on a line of their own, for a window too narrow to hold them beside the pixels.
-    if (stacked) {
-      return (
-        <Box key={`meter${i}`} flexDirection="column">
-          <Text>
-            <Text dimColor>{`${m.label} `}</Text>
-            {percent}
-            <Text dimColor>{detail}</Text>
-          </Text>
-          {grid.map((row, r) => <Text key={`row${r}`}>{row}</Text>)}
-        </Box>
-      )
-    }
-    const indent = ' '.repeat(m.label.length + 1)
     return (
-      <Box key={`meter${i}`} flexDirection="column">
-        {grid.map((row, r) => (
-          <Text key={`row${r}`}>
-            <Text dimColor>{r === 1 ? `${m.label} ` : indent}</Text>
-            {row}
-            {r === 1 && <Text> </Text>}
-            {r === 1 && percent}
-            {r === 1 && <Text dimColor>{detail}</Text>}
-          </Text>
-        ))}
-      </Box>
+      <Text key={`meter${i}`}>
+        <Text dimColor>{`${m.label} `}</Text>
+        {blockColors(m, now).map((color, k) => <Text key={`block${k}`} color={color}>{BLOCK}</Text>)}
+        <Text color={colorOf(m)} bold>{` ${m.percent}%`}</Text>
+        {m.detail !== '' && <Text dimColor>{`  ${m.detail}`}</Text>}
+      </Text>
     )
   }
 

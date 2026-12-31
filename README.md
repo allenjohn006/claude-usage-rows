@@ -19,13 +19,13 @@ Then reload the IDE window.
 
 Set with `/config usage-rows.<name>=<value>` in a terminal. `layout=hud` shows pixel battery meters for context, 5-hour and 7-day use; `layout=classic` (the default) is the dense upstream rows with cost, time and today's totals. `show_totals` hides the token totals row; `context_window=model` measures context against the model's whole window; `show_in_terminal=false` leaves the terminal to another status line. Each section has its own `show_<section>` switch.
 
-In a terminal the `hud` layout draws the same pixel meters above the prompt, animated while the window has focus. The figures sit beside the pixels when all three meters fit that way (about 170 columns), and above them otherwise. No `statusLine` command is needed; one you keep still shows under the prompt.
+In a terminal the `hud` layout draws the three meters on one line above the prompt, one `▦` for each block of the panel's meters, animated while the window has focus. In a narrow window the figures shorten, so the meters stay side by side. No `statusLine` command is needed; one you keep still shows under the prompt.
 
 ## Architecture
 
 - `hooks/register.tsx`: event hooks and drawing.
 - `hooks/format.ts`: pure functions that build the rows.
-- `hooks/hud.ts`, `hooks/meter.ts`: the `hud` layout and its battery meters (SVG in the panel, square characters in a terminal through `hooks/terminal-meters.tsx`). Colors are in `PALETTES`, the percents they sit at in `STOPS`.
+- `hooks/hud.ts`, `hooks/meter.ts`: the `hud` layout and its battery meters (SVG in the panel, one character a block in a terminal through `hooks/terminal-meters.tsx`). Colors are in `PALETTES`, the percents they sit at in `STOPS`.
 - `hooks/totals.ts`: token and cost totals, kept in `$.store`, one key per session and day, 30 days.
 
 It reads usage, git status, the session list and a few settings. It makes no network or model calls.

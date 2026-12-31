@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { colorOf, dimmed, inlineColumns, litPixels, meterSvg, pixelColor, pixelRows, PALETTES } from './meter'
+import { blockColors, colorOf, dimmed, fitMeters, litPixels, meterSvg, PALETTES } from './meter'
 import type { Meter } from './meter'
 
 const meter = (percent: number, blocks = 5): Meter => ({ label: '5h', percent, blocks, detail: '', colors: PALETTES.fiveHour })
@@ -32,27 +32,31 @@ test('the drawing has every pixel, and the newest one blinks', () => {
   expect(meterSvg(meter(100)).source).not.toContain('class="tip"')
 })
 
-test('a terminal draws the same pixels, three rows of blocks', () => {
-  const rows = pixelRows(meter(52), null)
-  const text = rows.map(runs => runs.map(run => run.text).join(''))
-  expect(text).toEqual(Array(3).fill('■■■ ■■■ ■■■ ■■■ ■■■'))
-  // 23 of 45 lit: seven whole columns, then two pixels from the bottom of the eighth.
+test('a terminal draws one color a block, a partly used one darker', () => {
   const lit = colorOf(meter(52))
-  const count = rows.map(runs => runs.filter(r => r.color === lit).reduce((n, r) => n + r.text.split('■').length - 1, 0))
-  expect(count).toEqual([7, 8, 8])
+  const off = dimmed(lit, 0.28)
+  // 52% of 5 blocks: two full, 0.6 of the third.
+  expect(blockColors(meter(52), null)).toEqual([lit, lit, dimmed(lit, 0.8), off, off])
+  expect(blockColors(meter(0), null)).toEqual(Array(5).fill(dimmed(colorOf(meter(0)), 0.28)))
+  expect(blockColors(meter(100), null)).toEqual(Array(5).fill(colorOf(meter(100))))
 })
 
-test('the wave dips a lit column and the newest pixel blinks', () => {
+test('the wave dips a used block and the newest one blinks', () => {
   const m = meter(52)
   const lit = colorOf(m)
-  expect(pixelColor(m, 0, 0, 240)).toBe(dimmed(lit, 0.45))
-  expect(pixelColor(m, 0, 0, 1_000)).toBe(lit)
-  expect([pixelColor(m, 7, 1, 100), pixelColor(m, 7, 1, 600)]).toEqual([lit, dimmed(lit, 0.35)])
-  expect(pixelColor(m, 14, 0, 240)).toBe(dimmed(lit, 0.28))
+  expect(blockColors(m, 240)[0]).toBe(dimmed(lit, 0.45))
+  expect(blockColors(m, 1_000)[0]).toBe(lit)
+  expect([blockColors(m, 100)[2], blockColors(m, 600)[2]]).toEqual([dimmed(lit, 0.8), dimmed(lit, 0.35)])
+  expect(blockColors(m, 240)[4]).toBe(dimmed(lit, 0.28))
 })
 
-test('the width of the meters side by side', () => {
-  const m = { ...meter(52), detail: 'resets in 1h 2m' }
-  expect(inlineColumns([m], 3)).toBe('5h '.length + 19 + ' 52%  resets in 1h 2m'.length)
-  expect(inlineColumns([m, '7d after next reply'], 3)).toBe(inlineColumns([m], 3) + 3 + 19)
+test('figures shorten so the meters stay side by side', () => {
+  const list = [
+    { ...meter(52, 10), label: 'Context', detail: '520k / 1.0M' },
+    { ...meter(10), detail: 'resets in 2h 45m' },
+  ]
+  const details = (columns: number) => fitMeters(list, columns, 3).map(m => (typeof m === 'string' ? m : m.detail))
+  expect(details(68)).toEqual(['520k / 1.0M', 'resets in 2h 45m'])
+  expect(details(67)).toEqual(['520k', '2h 45m'])
+  expect(details(40)).toEqual(['', ''])
 })

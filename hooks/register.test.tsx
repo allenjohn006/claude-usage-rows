@@ -1130,7 +1130,7 @@ test('layout hud: a terminal draws animated pixels above the prompt and leaves t
     // What the surface module drew, inside the Client.
     const drawn = async () => JSON.stringify(await ui.drawn({ in: 'meters' }))
     const first = await drawn()
-    expect(first).toContain('■')
+    expect(first).toContain('▦')
     expect(first).toContain('Context ')
     expect(first).toContain('5h ')
     await ui.advance(200)
