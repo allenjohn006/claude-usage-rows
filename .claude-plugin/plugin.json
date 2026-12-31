@@ -26,7 +26,7 @@
     "show_in_terminal": {
       "type": "boolean",
       "title": "Draw in the terminal",
-      "description": "The two rows under the prompt, after your statusLine command's rows. Off: the terminal shows your command's output alone.",
+      "description": "The classic layout's rows under the prompt, after your statusLine command's rows; the hud layout's meters above the prompt. Off: the terminal shows your command's output alone.",
       "default": true
     },
     "show_in_desktop": {

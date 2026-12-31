@@ -8,6 +8,7 @@
 - Third row with token totals for this session and today, and today's cost, so usage is visible without opening a dashboard.
 
 ### Changed
+- In a terminal, the `hud` layout draws the panel's animated pixel meters above the prompt, in place of one row of thin marks under it, so the CLI looks like the IDE. Where the window is too narrow for the figures beside the pixels, they go above.
 - The `hud` layout draws thin pixel battery meters: 10 blocks for context, 5 for the 5-hour limit, 7 for the 7-day limit. Each has its own flat bright colors whose shade moves with the percent and ends in red, a wave runs along the lit pixels and the newest one blinks. Context also shows its tokens (`170k / 1.0M`). The thin character bars looked alike and were hard to read at a glance.
 - Forked from statusline-mod 0.3.0 and renamed to `usage-rows`.
 

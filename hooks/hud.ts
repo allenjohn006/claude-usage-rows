@@ -2,7 +2,7 @@
 import type { Limit, Snapshot } from '../types'
 import { denominator, directoryDisplay, modelName, percent, rows } from './format'
 import type { Rows, Run, Settings, Windows } from './format'
-import { colorOf, fills, PALETTES } from './meter'
+import { PALETTES } from './meter'
 import type { Meter } from './meter'
 
 const rgb = (r: number, g: number, b: number) => `38;2;${r};${g};${b}`
@@ -28,8 +28,6 @@ export function until(ms: number): string {
 export function current(limits: readonly Limit[], now: number): Limit[] {
   return limits.filter(l => l.resetsAt === undefined || Date.parse(l.resetsAt) > now)
 }
-
-const sgrOf = (hex: string) => rgb(...([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]))
 
 function planMeter(label: string, blocks: number, colors: Meter['colors'], limit: Limit | undefined, now: number): Meter | string {
   if (limit === undefined) return `${label} after next reply`
@@ -58,19 +56,10 @@ function metersOf(s: Snapshot, set: Settings, windows: Windows): (Meter | string
   return out
 }
 
-/** A meter in characters, for a terminal. */
+/** A meter in words: the drawn surfaces show pictures, and this is what tells whether they changed. */
 function meterRuns(m: Meter | string): Run[] {
   if (typeof m === 'string') return [{ text: m, sgr: LABEL }]
-  const on = fills(m).filter(fill => fill > 0).length
-  const sgr = sgrOf(colorOf(m))
-  const runs: Run[] = [
-    { text: `${m.label} `, sgr: LABEL },
-    { text: '▰'.repeat(on), sgr },
-    { text: '▱'.repeat(m.blocks - on), sgr: LABEL },
-    { text: ` ${m.percent}%`, sgr },
-  ]
-  if (m.detail !== '') runs.push({ text: ` (${m.detail})`, sgr: LABEL })
-  return runs
+  return [{ text: `${m.label} ${m.percent}%${m.detail === '' ? '' : ` (${m.detail})`}`, sgr: LABEL }]
 }
 
 function line(parts: Run[][]): Run[] {

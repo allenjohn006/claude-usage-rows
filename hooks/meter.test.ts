@@ -1,15 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-import { colorOf, fills, litPixels, meterSvg, PALETTES } from './meter'
+import { colorOf, dimmed, inlineColumns, litPixels, meterSvg, pixelColor, pixelRows, PALETTES } from './meter'
 import type { Meter } from './meter'
 
 const meter = (percent: number, blocks = 5): Meter => ({ label: '5h', percent, blocks, detail: '', colors: PALETTES.fiveHour })
-
-test('blocks fill one after another, the last in part', () => {
-  expect(fills(meter(0))).toEqual([0, 0, 0, 0, 0])
-  expect(fills(meter(52))).toEqual([1, 1, 0.6, 0, 0])
-  expect(fills(meter(100, 7))).toEqual([1, 1, 1, 1, 1, 1, 1])
-})
 
 test('the shade moves with the percent, through each color of the palette', () => {
   const [calm, busy, high, critical] = PALETTES.fiveHour
@@ -36,4 +30,29 @@ test('the drawing has every pixel, and the newest one blinks', () => {
   expect(source.split('class="tip"').length - 1).toBe(1)
   expect(meterSvg(meter(0)).source).not.toContain('class=')
   expect(meterSvg(meter(100)).source).not.toContain('class="tip"')
+})
+
+test('a terminal draws the same pixels, three rows of blocks', () => {
+  const rows = pixelRows(meter(52), null)
+  const text = rows.map(runs => runs.map(run => run.text).join(''))
+  expect(text).toEqual(Array(3).fill('■■■ ■■■ ■■■ ■■■ ■■■'))
+  // 23 of 45 lit: seven whole columns, then two pixels from the bottom of the eighth.
+  const lit = colorOf(meter(52))
+  const count = rows.map(runs => runs.filter(r => r.color === lit).reduce((n, r) => n + r.text.split('■').length - 1, 0))
+  expect(count).toEqual([7, 8, 8])
+})
+
+test('the wave dips a lit column and the newest pixel blinks', () => {
+  const m = meter(52)
+  const lit = colorOf(m)
+  expect(pixelColor(m, 0, 0, 240)).toBe(dimmed(lit, 0.45))
+  expect(pixelColor(m, 0, 0, 1_000)).toBe(lit)
+  expect([pixelColor(m, 7, 1, 100), pixelColor(m, 7, 1, 600)]).toEqual([lit, dimmed(lit, 0.35)])
+  expect(pixelColor(m, 14, 0, 240)).toBe(dimmed(lit, 0.28))
+})
+
+test('the width of the meters side by side', () => {
+  const m = { ...meter(52), detail: 'resets in 1h 2m' }
+  expect(inlineColumns([m], 3)).toBe('5h '.length + 19 + ' 52%  resets in 1h 2m'.length)
+  expect(inlineColumns([m, '7d after next reply'], 3)).toBe(inlineColumns([m], 3) + 3 + 19)
 })

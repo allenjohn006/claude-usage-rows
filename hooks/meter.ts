@@ -30,12 +30,6 @@ export function colorOf(m: Meter): string {
   return `#${mixed.map(v => v.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** How full each block is, 0 to 1, first to last: 52% of 5 blocks is 1, 1, 0.6, 0, 0. */
-export function fills(m: Meter): number[] {
-  const level = (m.percent * m.blocks) / 100
-  return Array.from({ length: m.blocks }, (_, i) => Math.round(Math.max(0, Math.min(1, level - i)) * 100) / 100)
-}
-
 /** A block is a square grid of pixels, `SIDE` by `SIDE`. */
 const SIDE = 3
 const PIXEL = 3
@@ -50,8 +44,8 @@ const STYLE =
   '@media (prefers-reduced-motion:reduce){.wave,.tip{animation:none}}</style>'
 
 /** The pixels to light: any use shows at least one, and only 100% lights them all. */
-export function litPixels(m: Meter): number {
-  const total = m.blocks * SIDE * SIDE
+export function litPixels(m: Meter, perBlock = SIDE * SIDE): number {
+  const total = m.blocks * perBlock
   if (m.percent <= 0) return 0
   if (m.percent >= 100) return total
   return Math.max(1, Math.min(total - 1, Math.round((m.percent * total) / 100)))
@@ -86,4 +80,62 @@ export function meterSvg(m: Meter): { source: string; width: number; height: num
     columns.join('') +
     '</svg>'
   return { source, width, height }
+}
+
+/** A color at part of its brightness: what a terminal shows for a see-through pixel. */
+export function dimmed(hex: string, share: number): string {
+  const scaled = [0, 1, 2].map(i => Math.round(channel(hex, i) * share))
+  return `#${scaled.map(v => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+// The same timing as the SVG's CSS.
+const WAVE_MS = 3_000
+const WAVE_STEP_MS = 40
+const DIP_MS = 480
+const BLINK_MS = 1_000
+
+/**
+ * The color of one pixel `ms` into the animation, or at rest when `ms` is null. `column` counts across
+ * the whole meter and `row` from the bottom.
+ */
+export function pixelColor(m: Meter, column: number, row: number, ms: number | null): string {
+  const color = colorOf(m)
+  const lit = litPixels(m)
+  const index = column * SIDE + row
+  if (index >= lit) return dimmed(color, 0.28)
+  if (ms === null) return color
+  if (index === lit - 1 && lit < m.blocks * SIDE * SIDE) return ms % BLINK_MS < BLINK_MS / 2 ? color : dimmed(color, 0.35)
+  const phase = (((ms - column * WAVE_STEP_MS) % WAVE_MS) + WAVE_MS) % WAVE_MS
+  if (phase >= DIP_MS) return color
+  return dimmed(color, 1 - 0.55 * (1 - Math.abs(phase - DIP_MS / 2) / (DIP_MS / 2)))
+}
+
+/** The meter's pixel rows for a terminal, top first: runs of square characters, one color each. */
+export function pixelRows(m: Meter, ms: number | null): { text: string; color: string }[][] {
+  return Array.from({ length: SIDE }, (_, line) => {
+    const runs: { text: string; color: string }[] = []
+    for (let column = 0; column < m.blocks * SIDE; column++) {
+      const color = pixelColor(m, column, SIDE - 1 - line, ms)
+      // A space between blocks goes to the run before it.
+      const gap = column > 0 && column % SIDE === 0 ? ' ' : ''
+      const last = runs[runs.length - 1]
+      if (last !== undefined && last.color === color) last.text += `${gap}\u25a0`
+      else {
+        if (last !== undefined) last.text += gap
+        runs.push({ text: '\u25a0', color })
+      }
+    }
+    return runs
+  })
+}
+
+/** The columns the meters take side by side with their figures beside the pixels, `gap` between them. */
+export function inlineColumns(meters: readonly (Meter | string)[], gap: number): number {
+  const widths = meters.map(m => {
+    if (typeof m === 'string') return m.length
+    const pixels = m.blocks * (SIDE + 1) - 1
+    const detail = m.detail === '' ? 0 : m.detail.length + 2
+    return m.label.length + 1 + pixels + 1 + `${m.percent}%`.length + detail
+  })
+  return widths.reduce((sum, width) => sum + width, gap * Math.max(0, meters.length - 1))
 }

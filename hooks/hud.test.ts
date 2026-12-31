@@ -22,10 +22,10 @@ const snapshot = {
 }
 const set = readSettings({ layout: 'hud', context_window: 'model' })
 
-test('the hud layout shows 10, 5 and 7 blocks with the figures', () => {
+test('the hud layout in words: what a redraw is decided by', () => {
   expect(draw(snapshot, set, {}).map(plain)).toEqual([
     '[Sonnet 5.6] │ allen',
-    'Context ▰▰▱▱▱▱▱▱▱▱ 17% (170k / 1.0M) │ 5h ▰▱▱▱▱ 4% (resets in 3h 16m) │ 7d ▰▱▱▱▱▱▱ 4% (resets in 4d 17h)',
+    'Context 17% (170k / 1.0M) │ 5h 4% (resets in 3h 16m) │ 7d 4% (resets in 4d 17h)',
     'Tokens 4.8M (in: 102, out: 56k, cache: 4.7M)',
   ])
 })

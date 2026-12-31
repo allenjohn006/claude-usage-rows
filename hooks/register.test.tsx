@@ -1116,5 +1116,25 @@ test('layout hud: the panel draws the meters as pictures, with the limits kept f
   expect(drawn[1]).toContain('5h')
   expect(drawn[1]).toContain('4%')
   expect(drawn[1]).toContain('resets in ')
-  expect(drawn[1]).not.toContain('▰')
+  expect(drawn[1]).not.toContain('⠤')
+})
+
+test('layout hud: a terminal draws animated pixels above the prompt and leaves the status line alone', { options: { layout: 'hud' } }, async ($, on) => {
+  const eng = engine(on, { surfaces: ['terminal'] })
+  await startSession($, eng, 'terminal')
+  await step($, STEP)
+  await eng.clock.settle()
+  expect(await statusLine($, eng, null)).toBe(null)
+  for (const bodyColumns of [200, 80]) {
+    const ui = await $.ui.mount({ plugin: 'usage-rows', surface: 'terminal', component: 'AbovePrompt', props: { ...BAND, bodyColumns } as never })
+    // What the surface module drew, inside the Client.
+    const drawn = async () => JSON.stringify(await ui.drawn({ in: 'meters' }))
+    const first = await drawn()
+    expect(first).toContain('■')
+    expect(first).toContain('Context ')
+    expect(first).toContain('5h ')
+    await ui.advance(200)
+    expect(await drawn()).not.toBe(first)
+    await ui.unmount()
+  }
 })

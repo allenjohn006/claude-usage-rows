@@ -38,13 +38,15 @@ import {
   withUsage,
 } from './format'
 import { current as unexpired, draw, hudParts } from './hud'
-import { colorOf, meterSvg } from './meter'
+import { colorOf, inlineColumns, meterSvg } from './meter'
 import type { Meter } from './meter'
 import { record } from './totals'
 import type { StepUsage } from './totals'
 import type { CopyTarget, Notes, Registered, Run, Settings, Sources, UsageNow, Windows } from './format'
 
 const COMMAND = 'usage-rows'
+/** Columns between one meter and the next. */
+const METER_GAP = 3
 /** With update_every_second, the duration counts seconds. */
 const TICK_MS = 1_000
 /** During a turn, git and the session list are read at most this often: the command caches git for 5 seconds. */
@@ -941,9 +943,9 @@ export const register: Register = (on, options) => {
     return { text: report(current, settings, windows, notes), isTextDisplayOnly: true as const }
   }).catch(() => ({ text: 'usage-rows: the report failed. Run /usage-rows again.', isTextDisplayOnly: true as const }))
 
-  // A terminal: the two rows under the prompt, after the statusLine command's own rows.
+  // A terminal, classic layout: the two rows under the prompt, after the statusLine command's own rows.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
-    if (!settings.drawnOn.terminal) return next(e)
+    if (!settings.drawnOn.terminal || settings.layout === 'hud') return next(e)
     const mine = draw(await read($, snapshot), settings, windows)
       .map(ansi)
       .filter(row => row !== '')
@@ -951,14 +953,15 @@ export const register: Register = (on, options) => {
     return text === null ? next(e) : next({ ...e, props: { ...e.props, text } })
   }).catch(($, e, next) => next(e))
 
-  // The desktop app and VS Code: the two rows, above the prompt. A click on the session's name or its
+  // The desktop app, VS Code, and a terminal in the hud layout: the rows, above the prompt. A click on the session's name or its
   // Remote Control id copies it: VS Code lets no one select the band, nor the desktop app while it redraws.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.surface === 'terminal' || !isDrawnOn(settings, e.surface) || e.props.hasSurvey) return next(e)
+    if (!isDrawnOn(settings, e.surface) || e.props.hasSurvey) return next(e)
+    if (e.surface === 'terminal' && settings.layout !== 'hud') return next(e)
     const shot = await read($, snapshot)
     const drawn = draw(shot, settings, windows).filter(row => row.length > 0)
     if (drawn.length === 0) return next(e)
-    const { Box, Text, Button, Svg } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const runText = (run: Run, key: string) => (
       <Text key={key} {...guiStyle(run.sgr)}>
         {safeText(run.text)}
@@ -998,26 +1001,36 @@ export const register: Register = (on, options) => {
     }
     if (settings.layout === 'hud') {
       const { head, meters, tokens } = hudParts(shot, settings, windows)
-      const meter = (m: Meter | string, i: number) => {
-        if (typeof m === 'string') return <Text key={`meter${i}`} dimColor>{m}</Text>
-        const { source, width, height } = meterSvg(m)
+      const meterRow = () => {
+        if (e.surface === 'terminal') {
+          const { Client } = $.ui.resolve(e)
+          const columns = e.props.bodyColumns
+          const stacked = inlineColumns(meters, METER_GAP) > columns
+          return <Client key="meters" module="./terminal-meters.tsx" width={columns} props={{ meters, stacked }} />
+        }
+        const { Svg } = $.ui.resolve(e)
+        const meter = (m: Meter | string, i: number) => {
+          if (typeof m === 'string') return <Text key={`meter${i}`} dimColor>{m}</Text>
+          const { source, width, height } = meterSvg(m)
+          return (
+            <Box key={`meter${i}`} flexDirection="row" alignItems="center" gap={1}>
+              <Text dimColor>{m.label}</Text>
+              <Svg source={source} alt={`${m.label}: ${m.percent}% used`} width={width} height={height} />
+              <Text color={colorOf(m)} weight="bold">{`${m.percent}%`}</Text>
+              {m.detail !== '' && <Text dimColor>{m.detail}</Text>}
+            </Box>
+          )
+        }
         return (
-          <Box key={`meter${i}`} flexDirection="row" alignItems="center" gap={1}>
-            <Text dimColor>{m.label}</Text>
-            <Svg source={source} alt={`${m.label}: ${m.percent}% used`} width={width} height={height} />
-            <Text color={colorOf(m)} weight="bold">{`${m.percent}%`}</Text>
-            {m.detail !== '' && <Text dimColor>{m.detail}</Text>}
+          <Box key="meters" flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={METER_GAP}>
+            {meters.map(meter)}
           </Box>
         )
       }
       return (
         <Box flexDirection="column">
           {head.length > 0 && row(head, 0)}
-          {meters.length > 0 && (
-            <Box key="meters" flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={3}>
-              {meters.map(meter)}
-            </Box>
-          )}
+          {meters.length > 0 && meterRow()}
           {tokens.length > 0 && row(tokens, 2)}
         </Box>
       )
