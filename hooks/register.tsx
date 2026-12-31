@@ -37,7 +37,9 @@ import {
   windowsOf,
   withUsage,
 } from './format'
-import { current as unexpired, draw } from './hud'
+import { current as unexpired, draw, hudParts } from './hud'
+import { colorOf, meterSvg } from './meter'
+import type { Meter } from './meter'
 import { record } from './totals'
 import type { StepUsage } from './totals'
 import type { CopyTarget, Notes, Registered, Run, Settings, Sources, UsageNow, Windows } from './format'
@@ -953,9 +955,10 @@ export const register: Register = (on, options) => {
   // Remote Control id copies it: VS Code lets no one select the band, nor the desktop app while it redraws.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface === 'terminal' || !isDrawnOn(settings, e.surface) || e.props.hasSurvey) return next(e)
-    const drawn = draw(await read($, snapshot), settings, windows).filter(row => row.length > 0)
+    const shot = await read($, snapshot)
+    const drawn = draw(shot, settings, windows).filter(row => row.length > 0)
     if (drawn.length === 0) return next(e)
-    const { Box, Text, Button } = $.ui.resolve(e)
+    const { Box, Text, Button, Svg } = $.ui.resolve(e)
     const runText = (run: Run, key: string) => (
       <Text key={key} {...guiStyle(run.sgr)}>
         {safeText(run.text)}
@@ -990,6 +993,32 @@ export const register: Register = (on, options) => {
               </Button>
             )
           })}
+        </Box>
+      )
+    }
+    if (settings.layout === 'hud') {
+      const { head, meters, tokens } = hudParts(shot, settings, windows)
+      const meter = (m: Meter | string, i: number) => {
+        if (typeof m === 'string') return <Text key={`meter${i}`} dimColor>{m}</Text>
+        const { source, width, height } = meterSvg(m)
+        return (
+          <Box key={`meter${i}`} flexDirection="row" alignItems="center" gap={1}>
+            <Text dimColor>{m.label}</Text>
+            <Svg source={source} alt={`${m.label}: ${m.percent}% used`} width={width} height={height} />
+            <Text color={colorOf(m)} weight="bold">{`${m.percent}%`}</Text>
+            {m.detail !== '' && <Text dimColor>{m.detail}</Text>}
+          </Box>
+        )
+      }
+      return (
+        <Box flexDirection="column">
+          {head.length > 0 && row(head, 0)}
+          {meters.length > 0 && (
+            <Box key="meters" flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={3}>
+              {meters.map(meter)}
+            </Box>
+          )}
+          {tokens.length > 0 && row(tokens, 2)}
         </Box>
       )
     }

@@ -1101,7 +1101,7 @@ test('the totals row adds up requests, subagents included', async ($, on) => {
   expect((await band($, 'desktop')).rows[2]).toContain('today ')
 })
 
-test('layout hud: the panel draws the status line rows, with the limits kept from before', { options: { layout: 'hud' } }, async ($, on) => {
+test('layout hud: the panel draws the meters as pictures, with the limits kept from before', { options: { layout: 'hud' } }, async ($, on) => {
   const eng = engine(on)
   const resetsAt = '2099-01-01T00:00:00Z'
   const store = new Map<string, unknown>([['limits', [{ kind: 'five_hour', percentUsed: 4, resetsAt }]]])
@@ -1113,6 +1113,8 @@ test('layout hud: the panel draws the status line rows, with the limits kept fro
   await eng.clock.settle()
   const drawn = (await band($, 'vscode')).rows
   expect(drawn[0]).toContain('[')
-  expect(drawn[1]).toContain('Usage 5h ')
-  expect(drawn[1]).toContain('4% (resets in ')
+  expect(drawn[1]).toContain('5h')
+  expect(drawn[1]).toContain('4%')
+  expect(drawn[1]).toContain('resets in ')
+  expect(drawn[1]).not.toContain('▰')
 })

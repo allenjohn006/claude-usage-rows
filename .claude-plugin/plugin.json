@@ -151,7 +151,7 @@
     "layout": {
       "type": "string",
       "title": "Layout",
-      "description": "hud: model and folder, labelled context and plan bars, session tokens. classic: the dense upstream rows with cost and time.",
+      "description": "hud: model and folder, battery-style context and plan meters, session tokens. classic: the dense upstream rows with cost and time.",
       "options": [
         "hud",
         "classic"

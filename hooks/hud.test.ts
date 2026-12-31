@@ -22,15 +22,15 @@ const snapshot = {
 }
 const set = readSettings({ layout: 'hud', context_window: 'model' })
 
-test('the hud layout reads like the status line', () => {
+test('the hud layout shows 10, 5 and 7 blocks with the figures', () => {
   expect(draw(snapshot, set, {}).map(plain)).toEqual([
     '[Sonnet 5.6] │ allen',
-    'Context ██░░░░░░░░ 17% │ Usage 5h █░░░░░░░░░ 4% (resets in 3h 16m) │ Weekly █░░░░░░░░░ 4% (resets in 4d 17h)',
+    'Context ▰▰▱▱▱▱▱▱▱▱ 17% (170k / 1.0M) │ 5h ▰▱▱▱▱ 4% (resets in 3h 16m) │ 7d ▰▱▱▱▱▱▱ 4% (resets in 4d 17h)',
     'Tokens 4.8M (in: 102, out: 56k, cache: 4.7M)',
   ])
 })
 
 test('a limit past its reset is not shown', () => {
   const later = { ...snapshot, now: Date.parse('2026-12-25T16:00:00Z') }
-  expect(plain(draw(later, set, {})[1])).toContain('Usage 5h after next reply')
+  expect(plain(draw(later, set, {})[1])).toContain('5h after next reply')
 })
