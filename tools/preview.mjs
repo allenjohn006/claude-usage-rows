@@ -1,8 +1,9 @@
-// Writes docs/preview.svg, the picture in the README, from the meters the mod draws.
+// Writes the pictures in the README from the meters the mod draws: docs/preview.svg (the IDE panel)
+// and docs/preview-terminal.svg (a terminal).
 // Run from the repository root: node tools/preview.mjs   (Node 22.18 or later)
 import { writeFileSync } from 'node:fs'
 
-import { colorOf, meterSvg, PALETTES } from '../hooks/meter.ts'
+import { blockColors, colorOf, meterSvg, PALETTES } from '../hooks/meter.ts'
 
 const WIDTH = 960
 /** A monospace character at 13px, so text can be placed without measuring it. */
@@ -65,3 +66,63 @@ const svg =
   '</svg>\n'
 
 writeFileSync(new URL('../docs/preview.svg', import.meta.url), svg)
+
+// The terminal draws text: one column a character, and each block of a meter is the character
+// U+25A6, drawn here as a ruled square so the picture does not depend on the reader's fonts.
+const at = column => 20 + column * CHAR
+const TERMINAL = '#0c0c0c'
+
+function block(column, y, color, animation) {
+  const x = at(column) + 0.4
+  const rules = [1, 2]
+    .map(i => `M${x + (7 * i) / 3} ${y - 8}v7M${x} ${y - 8 + (7 * i) / 3}h7`)
+    .join('')
+  return `<g${animation}><rect x="${x}" y="${y - 8}" width="7" height="7" fill="${color}"/>` +
+    `<path d="${rules}" stroke="${TERMINAL}" stroke-width="0.6"/></g>`
+}
+
+function terminalLine(y, meters) {
+  let column = 0
+  let svg = ''
+  for (const m of meters) {
+    const used = Math.ceil((m.percent * m.blocks) / 100)
+    svg += text(at(column), y, m.label)
+    column += m.label.length + 1
+    blockColors(m, null).forEach((color, i) => {
+      const animation =
+        i >= used ? '' : i === used - 1 ? ' class="tip"' : ` class="wave" style="animation-delay:${(i * 120) / 1000}s"`
+      svg += block(column + i, y, color, animation)
+    })
+    column += m.blocks + 1
+    svg += text(at(column), y, `${m.percent}%`, colorOf(m), ' font-weight="bold"')
+    column += `${m.percent}%`.length + 2
+    svg += text(at(column), y, m.detail)
+    column += m.detail.length + 3
+  }
+  return svg
+}
+
+const rule = y => `<path d="M16 ${y}H${WIDTH - 16}" stroke="#777"/>`
+const terminal =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="140" viewBox="0 0 ${WIDTH} 140" ` +
+  `font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" font-size="13">` +
+  '<style>.wave{animation:wave 3s linear infinite}.tip{animation:tip 1s steps(1) infinite}' +
+  '@keyframes wave{0%,16%,100%{opacity:1}8%{opacity:.45}}@keyframes tip{50%{opacity:.35}}' +
+  '@media (prefers-reduced-motion:reduce){.wave,.tip{animation:none}}</style>' +
+  `<rect x="8" y="8" width="${WIDTH - 16}" height="124" rx="8" fill="${TERMINAL}" stroke="#3a3a3a"/>` +
+  text(at(0), 32, '[Sonnet 5.6]', '#3b8eea') +
+  text(at(13), 32, '│') +
+  text(at(15), 32, 'my-project', '#cc9900') +
+  text(at(26), 32, 'git:(main)') +
+  terminalLine(52, [
+    { label: 'Context', percent: 62, blocks: 10, colors: PALETTES.context, detail: '620k / 1.0M' },
+    { label: '5h', percent: 35, blocks: 5, colors: PALETTES.fiveHour, detail: 'resets in 3h 12m' },
+    { label: '7d', percent: 81, blocks: 7, colors: PALETTES.sevenDay, detail: 'resets in 2d 4h' },
+  ]) +
+  text(at(0), 72, 'Tokens 4.8M (in: 102, out: 56k, cache: 4.7M)') +
+  rule(88) +
+  text(at(0), 104, '❯', '#ddd') +
+  rule(114) +
+  '</svg>\n'
+
+writeFileSync(new URL('../docs/preview-terminal.svg', import.meta.url), terminal)

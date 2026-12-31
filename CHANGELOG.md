@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- A terminal preview in the README and install steps for Antigravity and VS Code: it showed only the panel and the terminal commands.
+
 ## 0.3.0 (2026-12-31)
 
 ### Added

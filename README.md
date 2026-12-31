@@ -2,7 +2,13 @@
 
 Battery-style meters for your Claude Code context and plan limits, above the prompt box.
 
-![usage-rows: model and folder, then meters for context, the 5-hour limit and the 7-day limit, then session tokens](docs/preview.svg)
+**In the Antigravity or VS Code panel**
+
+![The panel: model and folder, pixel meters for context, the 5-hour limit and the 7-day limit, then session tokens](docs/preview.svg)
+
+**In a terminal**
+
+![The terminal: the same three meters on one line above the prompt, one ruled square for each block](docs/preview-terminal.svg)
 
 **Problem:** how full the context is and how much of your plan is left are easy to miss, and the IDE chat panel does not run the CLI's `statusLine` command, so nothing shows there.
 
@@ -23,16 +29,29 @@ Each meter has its own colors. The shade moves as it fills and ends in red. A wa
 
 ## Install
 
-You need a recent Claude Code with plugin mods (built and tested on 2.1.358). In a terminal:
+You need a recent Claude Code with plugin mods (built and tested on 2.1.358). Install it once: the terminal and the IDE extension read the same settings, so it then shows in both.
+
+### In Antigravity or VS Code
+
+1. In the Claude Code chat panel, type `/plugins` and press Enter.
+2. Open the **Marketplaces** tab, enter `allenjohn006/claude-usage-rows` and add it.
+3. Open the **Plugins** tab, find `usage-rows`, click **Install** and choose **Install for you**.
+4. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on a Mac) and run **Developer: Reload Window**.
+
+These steps follow the [Claude Code documentation](https://code.claude.com/docs/en/vs-code).
+
+### In a terminal
 
 ```
 claude plugin marketplace add allenjohn006/claude-usage-rows
 claude plugin install usage-rows@claude-usage-rows
 ```
 
-Then start a new `claude` session, or reload your IDE window (`Developer: Reload Window`).
+Then start a new `claude` session.
 
 The installer may say that options are not yet set. You can ignore that: the defaults apply.
+
+### After installing
 
 The 5-hour and 7-day meters need a Claude subscription and show after your first message. With an API key there are no such limits, so they stay empty.
 
@@ -54,7 +73,7 @@ claude plugin marketplace remove claude-usage-rows
 
 ## Settings
 
-In a session: `/config usage-rows.<name>=<value>`.
+The defaults need no change. To change one, run `/config usage-rows.<name>=<value>` in a terminal, or open the plugin's options from `/plugins` in the IDE.
 
 | Name | Default | What it does |
 |---|---|---|
@@ -82,7 +101,7 @@ A `statusLine` command you already use still shows under the prompt. If it repea
 ```
 claude plugin validate .
 claude plugin test .
-node tools/preview.mjs    # redraw docs/preview.svg
+node tools/preview.mjs    # redraw the pictures in docs/
 ```
 
 - `hooks/register.tsx`: event hooks and drawing.
