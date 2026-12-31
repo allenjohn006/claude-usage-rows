@@ -1,4 +1,4 @@
-// The hud layout: model and folder, battery-style context and plan meters, session tokens.
+// The hud layout: model and folder, pixel battery meters for context and plan limits, session tokens.
 import type { Limit, Snapshot } from '../types'
 import { denominator, directoryDisplay, modelName, percent, rows } from './format'
 import type { Rows, Run, Settings, Windows } from './format'

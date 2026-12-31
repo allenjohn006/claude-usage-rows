@@ -17,13 +17,13 @@ Then reload the IDE window.
 
 ## Settings
 
-Set with `/config usage-rows.<name>=<value>` in a terminal. `layout=hud` shows battery-style meters for context, 5-hour and 7-day use; `layout=classic` (the default) is the dense upstream rows with cost, time and today's totals. `show_totals` hides the third row; `context_window=model` measures context against the model's whole window; `show_in_terminal=false` leaves the terminal to another status line. Each section has its own `show_<section>` switch.
+Set with `/config usage-rows.<name>=<value>` in a terminal. `layout=hud` shows pixel battery meters for context, 5-hour and 7-day use; `layout=classic` (the default) is the dense upstream rows with cost, time and today's totals. `show_totals` hides the third row; `context_window=model` measures context against the model's whole window; `show_in_terminal=false` leaves the terminal to another status line. Each section has its own `show_<section>` switch.
 
 ## Architecture
 
 - `hooks/register.tsx`: event hooks and drawing.
 - `hooks/format.ts`: pure functions that build the rows.
-- `hooks/hud.ts`, `hooks/meter.ts`: the `hud` layout and its battery meters. Colors are in `PALETTES`, the percents they change at in `STAGES`.
+- `hooks/hud.ts`, `hooks/meter.ts`: the `hud` layout and its battery meters. Colors are in `PALETTES`, the percents they sit at in `STOPS`.
 - `hooks/totals.ts`: token and cost totals, kept in `$.store`, one key per session and day, 30 days.
 
 It reads usage, git status, the session list and a few settings. It makes no network or model calls.

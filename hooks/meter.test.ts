@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { colorOf, fills, meterSvg, PALETTES } from './meter'
+import { colorOf, fills, litPixels, meterSvg, PALETTES } from './meter'
 import type { Meter } from './meter'
 
 const meter = (percent: number, blocks = 5): Meter => ({ label: '5h', percent, blocks, detail: '', colors: PALETTES.fiveHour })
@@ -11,11 +11,11 @@ test('blocks fill one after another, the last in part', () => {
   expect(fills(meter(100, 7))).toEqual([1, 1, 1, 1, 1, 1, 1])
 })
 
-test('the color changes at 50, 75 and 90 percent', () => {
+test('the shade moves with the percent, through each color of the palette', () => {
   const [calm, busy, high, critical] = PALETTES.fiveHour
-  expect([0, 49, 50, 74, 75, 89, 90, 100].map(p => colorOf(meter(p)))).toEqual([
-    calm, calm, busy, busy, high, high, critical, critical,
-  ])
+  expect([0, 50, 75, 90, 100].map(p => colorOf(meter(p)))).toEqual([calm, busy, high, critical, critical])
+  expect(colorOf(meter(25))).toBe('#7b64ff')
+  expect(new Set([10, 20, 30].map(p => colorOf(meter(p)))).size).toBe(3)
 })
 
 test('each meter has its own colors until red', () => {
@@ -24,11 +24,16 @@ test('each meter has its own colors until red', () => {
   expect(new Set(all.map(p => p[3])).size).toBe(1)
 })
 
-test('the drawing has a case, a glow, every block, and a sliver at 1%', () => {
-  const rects = (percent: number) => meterSvg(meter(percent)).source.split('<rect').length - 1
-  expect(rects(0)).toBe(2 + 5)
-  expect(rects(1)).toBe(2 + 5 + 1)
-  expect(meterSvg(meter(1)).source).toContain('height="3"')
-  // With no full block yet, the sliver keeps the meter's own color.
-  expect(meterSvg(meter(17)).source).not.toContain(PALETTES.fiveHour[1])
+test('any use lights a pixel, and only 100% lights them all', () => {
+  expect([0, 1, 52, 99, 100].map(p => litPixels(meter(p)))).toEqual([0, 1, 23, 44, 45])
+})
+
+test('the drawing has every pixel, and the newest one blinks', () => {
+  const { source, width, height } = meterSvg(meter(52))
+  expect([width, height]).toEqual([67, 11])
+  expect(source.split('<rect').length - 1).toBe(45)
+  expect(source.split('fill-opacity').length - 1).toBe(45 - 23)
+  expect(source.split('class="tip"').length - 1).toBe(1)
+  expect(meterSvg(meter(0)).source).not.toContain('class=')
+  expect(meterSvg(meter(100)).source).not.toContain('class="tip"')
 })
