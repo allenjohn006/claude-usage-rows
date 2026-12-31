@@ -32,6 +32,8 @@ claude plugin install usage-rows@claude-usage-rows
 
 Then start a new `claude` session, or reload your IDE window (`Developer: Reload Window`).
 
+The installer may say that options are not yet set. You can ignore that: the defaults apply.
+
 The 5-hour and 7-day meters need a Claude subscription and show after your first message. With an API key there are no such limits, so they stay empty.
 
 A plugin mod runs code inside Claude Code. Read it before installing any, this one included. This one reads usage, git status, the session list and a few settings, keeps token totals and the last limits on your machine, and makes no network or model calls.
