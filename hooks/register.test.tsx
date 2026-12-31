@@ -1,9 +1,16 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock, test as kitTest } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 // The effort section is off by default (the mod cannot follow every effort change); these tests turn it on.
 const EFFORT_ON = { options: { show_effort: true } }
+
+/** The mod installs with layout hud: these tests read the classic rows unless they name a layout. */
+const test = ((name: string, ...args: unknown[]) => {
+  const body = args.pop()
+  const given = (args[0] ?? {}) as { options?: object }
+  return (kitTest as (...all: unknown[]) => unknown)(name, { ...given, options: { layout: 'classic', ...given.options } }, body)
+}) as unknown as typeof kitTest
 
 const START = Date.parse('2026-12-11T16:00:00.000Z')
 const BAND = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 140 }
@@ -1137,4 +1144,13 @@ test('layout hud: a terminal draws animated pixels above the prompt and leaves t
     expect(await drawn()).not.toBe(first)
     await ui.unmount()
   }
+})
+
+kitTest('a fresh install, with no settings chosen, draws the hud meters', async ($, on) => {
+  const eng = engine(on)
+  await startSession($, eng)
+  await step($, STEP)
+  const { rows } = await band($, 'desktop')
+  expect(rows[0]).toBe('[Opus 5.5] │ app/src git:(main*)')
+  expect(rows[1]).toContain('Context')
 })

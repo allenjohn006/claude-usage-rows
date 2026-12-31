@@ -1,8 +1,8 @@
 {
   "name": "usage-rows",
   "displayName": "Usage rows",
-  "version": "0.2.0",
-  "description": "Model, context, cost, plan limits, git and token totals above the Claude Code prompt. Fork of harry18456/cc-statusline-mod.",
+  "version": "0.3.0",
+  "description": "Battery-style meters for context and plan limits above the Claude Code prompt, in the terminal and the IDE panel. Fork of harry18456/cc-statusline-mod.",
   "author": {
     "name": "allenjohn006",
     "url": "https://github.com/allenjohn006"
@@ -156,7 +156,7 @@
         "hud",
         "classic"
       ],
-      "default": "classic"
+      "default": "hud"
     }
   }
 }

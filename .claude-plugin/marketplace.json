@@ -7,7 +7,7 @@
     {
       "name": "usage-rows",
       "source": "./",
-      "description": "Model, context, cost, plan limits, git and token totals above the Claude Code prompt. Fork of harry18456/cc-statusline-mod."
+      "description": "Battery-style meters for context and plan limits above the Claude Code prompt, in the terminal and the IDE panel. Fork of harry18456/cc-statusline-mod."
     }
   ]
 }
